@@ -16,7 +16,6 @@
   header input, header select, .settings input, .settings select {
     background:var(--bg); color:var(--fg); border:1px solid var(--line); border-radius:6px; padding:5px 7px; font:inherit;
   }
-  #cwd { width:320px; font-family:ui-monospace, Menlo, monospace; font-size:12px; }
   #main { flex:1; display:flex; min-height:0; }
   #chat { flex:1; display:flex; flex-direction:column; min-width:0; }
   #side { width:280px; flex:none; border-right:1px solid var(--line); background:var(--panel); overflow-y:auto; padding:10px 8px; font-size:13px; }
@@ -34,8 +33,26 @@
   .sess.active { background:var(--code); box-shadow:inset 2px 0 0 var(--accent); }
   .sess-t { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .sess-ago { color:var(--dim); font-size:11px; flex:none; }
+  /* Sub-sessions (subagents) under their session. */
+  #sessBadge { max-width:42ch; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .sub-tog { background:none; border:none; color:var(--dim); padding:0 2px; font-size:11px; flex:none; cursor:pointer; }
+  .sub-tog:hover { color:var(--fg); }
+  .subs { margin:0 0 2px 0; }
+  .sub { display:flex; gap:6px; align-items:center; padding:2px 8px 2px 26px; font-size:12px; color:var(--dim); cursor:pointer; border-radius:4px; }
+  .sub:hover { background:var(--code); color:var(--fg); }
+  .sub.active { background:var(--code); color:var(--fg); box-shadow:inset 2px 0 0 var(--accent); }
+  .sub-type { font-size:10px; opacity:.7; flex:none; }
+  /* Session status dots, as in the Claude app. */
+  .dot { width:7px; height:7px; border-radius:50%; flex:none; box-sizing:border-box; }
+  .dot[data-s="running"] { background:var(--accent); animation:pulse 1.2s ease-in-out infinite; }
+  .dot[data-s="background"] { border:1.5px solid var(--accent); }
+  .dot[data-s="done"] { background:#4a90e2; }
+  .dot[data-s="attention"] { background:#e8912d; }
+  @keyframes pulse { 50% { opacity:.25; } }
+  .cowork { font-size:10px; padding:0 5px; border:1px solid var(--accent); color:var(--accent); border-radius:8px; flex:none; }
+  .space-info { color:var(--dim); font-size:11px; padding:0 6px 3px 14px; }
+  .space-mem { padding:0 5px; font-size:11px; line-height:15px; margin-left:2px; }
   .sess-empty { color:var(--dim); font-size:12px; padding:2px 14px; font-style:italic; }
-  #cwd[readonly] { opacity:.6; cursor:not-allowed; }
   button { background:var(--code); color:var(--fg); border:1px solid var(--line); border-radius:6px; padding:5px 10px; font:inherit; cursor:pointer; }
   button:hover { border-color:var(--dim); }
   button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
@@ -71,7 +88,7 @@
   details.tool .name { font-weight:600; }
   details.tool .arg { font-family:ui-monospace, Menlo, monospace; font-size:12px; color:var(--dim); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   details.tool pre { margin:0; padding:8px 10px; border-top:1px solid var(--line); font-size:12px; white-space:pre-wrap; word-break:break-word; max-height:400px; overflow:auto; font-family:ui-monospace, Menlo, monospace; }
-  .sub { margin-left:22px; opacity:.85; }
+  .msg.nested { margin-left:22px; opacity:.85; }
   .meta { color:var(--dim); font-size:12px; }
   .stderr { color:var(--err); font-family:ui-monospace, Menlo, monospace; font-size:12px; white-space:pre-wrap; }
   .raw { color:var(--dim); font-family:ui-monospace, Menlo, monospace; font-size:11px; white-space:pre-wrap; word-break:break-all; }
@@ -92,13 +109,39 @@
   #status { font-size:12px; color:var(--dim); margin-top:6px; }
   .spin { display:inline-block; animation:spin 1s linear infinite; }
   @keyframes spin { to { transform:rotate(360deg); } }
+
+  /* Composer bar (as in the Claude app: folder, mode and model next to the prompt). */
+  footer .bar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:8px; font-size:12px; color:var(--dim); }
+  .bar select, .bar input { background:var(--bg); color:var(--fg); border:1px solid var(--line); border-radius:6px; padding:3px 6px; font:inherit; font-size:12px; }
+  #folderBtn { font-size:12px; padding:3px 8px; max-width:260px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #folderBtn.locked { opacity:.75; cursor:default; }
+  #folderMenu { position:absolute; bottom:100%; left:0; margin-bottom:4px; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:4px; min-width:280px; max-height:50vh; overflow-y:auto; z-index:10; box-shadow:0 6px 24px rgba(0,0,0,.4); }
+  #folderMenu[hidden] { display:none; }
+  #folderMenu .fm { padding:5px 8px; border-radius:5px; cursor:pointer; display:flex; gap:8px; align-items:baseline; }
+  #folderMenu .fm:hover { background:var(--code); }
+  #folderMenu .fm small { color:var(--dim); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #folderMenu hr { border:none; border-top:1px solid var(--line); margin:4px 0; }
+  #status { margin:0 0 0 auto; }
+  /* Cards: approvals, questions, plans (Claude waits for you). */
+  .card { border:1px solid #e8912d; border-radius:10px; background:var(--panel); padding:10px 12px; }
+  .card h4 { margin:0 0 6px; font-size:13px; }
+  .card .why { color:var(--dim); font-size:12px; margin:4px 0; }
+  .card pre { background:var(--code); padding:8px 10px; border-radius:6px; font-size:12px; white-space:pre-wrap; word-break:break-word; max-height:260px; overflow:auto; margin:6px 0; font-family:ui-monospace, Menlo, monospace; }
+  .card .btns { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+  .card .fb { width:100%; margin-top:8px; background:var(--bg); color:var(--fg); border:1px solid var(--line); border-radius:6px; padding:6px 8px; font:inherit; }
+  .card .q { margin:8px 0; }
+  .card .qh { font-size:10px; text-transform:uppercase; letter-spacing:.04em; color:var(--accent); }
+  .card .qt { font-weight:600; margin:2px 0 6px; }
+  .card .opt { display:block; width:100%; text-align:left; margin:4px 0; }
+  .card .opt small { display:block; color:var(--dim); }
+  .card .opt.sel { border-color:var(--accent); background:#3a2a22; }
+  .card .plan { max-height:50vh; overflow:auto; border:1px solid var(--line); border-radius:6px; padding:4px 10px; margin:6px 0; }
+  .note { color:var(--dim); font-size:11px; margin-top:-6px; }
 </style>
 </head>
 <body>
 <header>
   <strong style="color:var(--accent)">claude -p</strong>
-  <input id="cwd" title="Working directory" placeholder="working directory" list="folders">
-  <datalist id="folders"></datalist>
   <button id="toggleSide" title="Show or hide the sessions panel">☰</button>
   <span id="sessBadge" class="badge">new session</span>
   <span class="spacer"></span>
@@ -108,16 +151,6 @@
   <button id="toggleSettings">Settings</button>
 </header>
 <div class="settings" id="settings">
-  <label>Model <input id="model" list="models" placeholder="default" size="16"></label>
-  <datalist id="models"><option value="opus"><option value="sonnet"><option value="haiku"><option value="claude-opus-5-5"><option value="claude-sonnet-5-5"><option value="claude-haiku-5-5"></datalist>
-  <label>Effort <select id="effort"><option value="">default</option><option>low</option><option>medium</option><option>high</option><option>xhigh</option><option>max</option></select></label>
-  <label>Permissions <select id="permission_mode">
-    <option value="">default (unapproved tools are denied)</option>
-    <option value="acceptEdits">acceptEdits</option>
-    <option value="plan">plan</option>
-    <option value="auto">auto</option>
-    <option value="bypassPermissions">bypassPermissions</option>
-  </select></label>
   <label title="Gives Claude a browser; its tools are allowed automatically">Browser <select id="browser">
     <option value="">none</option>
     <option value="playwright-extension">Your Chrome (Playwright extension)</option>
@@ -126,6 +159,7 @@
     <option value="playwright">Playwright MCP (visible window)</option>
     <option value="playwright-headless">Playwright MCP (headless)</option>
   </select></label>
+  <label id="profileLabel" title="Browser profile Claude works in (its logins). Remembered per folder." hidden>Profile <select id="browser_profile"></select></label>
   <label>Allowed tools <input id="allowed_tools" placeholder='e.g. Bash(git *) Edit Read' size="24"></label>
   <label>Max $/prompt <input id="max_budget" type="number" step="0.5" min="0" placeholder="none" style="width:70px"></label>
   <label>Extra args <input id="extra_args" placeholder="--add-dir ../x" size="22"></label>
@@ -133,11 +167,11 @@
   <label title="If no session is selected, pass --continue (most recent session in this directory)"><input type="checkbox" id="cont"> --continue when new</label>
   <label title="Pass --fork-session when resuming"><input type="checkbox" id="fork"> fork on resume</label>
   <label title="Refuse to run without ANTHROPIC_API_KEY and stop any run whose apiKeySource is not an API key"><input type="checkbox" id="require_api_key" checked> require API key</label>
-  <label><input type="checkbox" id="showRaw"> show raw events</label>
+  <label title="Also show every stream-json event and the claude command line"><input type="checkbox" id="showRaw"> show raw events</label>
 </div>
 <div id="main">
 <aside id="side">
-  <button id="newSession" title="Start a fresh session in the folder shown at the top (Cmd+K)">+ New session</button>
+  <button id="newSession" title="New session (Cmd+K)">+ New session</button>
   <div id="sessList"></div>
 </aside>
 <div id="chat">
@@ -145,11 +179,28 @@
 <footer>
   <div class="wrap" style="display:block"><div id="attachments"></div></div>
   <div class="wrap">
-    <textarea id="prompt" rows="2" placeholder="Ask Claude…  (Enter to send, Shift+Enter for newline, Cmd/Ctrl+V or drop to attach an image, Esc to stop)"></textarea>
+    <textarea id="prompt" rows="2" placeholder="Ask Claude…  (Enter to send, Shift+Enter for newline, Cmd/Ctrl+V or drop to attach an image)"></textarea>
     <button id="send" class="primary">Send</button>
-    <button id="stop" disabled>Stop</button>
+    <button id="stop" disabled title="Interrupt Claude (Esc). Press again to stop everything, background tasks included.">Stop</button>
   </div>
-  <div class="wrap"><div id="status">ready</div></div>
+  <div class="wrap bar">
+    <span style="position:relative">
+      <button id="folderBtn" title="Folder Claude works in">📁 …</button>
+      <div id="folderMenu" hidden></div>
+    </span>
+    <select id="permission_mode" title="Permission mode (can be changed while Claude works)">
+      <option value="">Mode: from settings</option>
+      <option value="default">Ask before acting</option>
+      <option value="acceptEdits">Accept edits</option>
+      <option value="plan">Plan mode</option>
+      <option value="auto">Auto</option>
+      <option value="bypassPermissions">Bypass permissions</option>
+    </select>
+    <input id="model" list="models" placeholder="model: default" size="14" title="Model (can be changed while Claude works)">
+    <datalist id="models"><option value="opus"><option value="sonnet"><option value="haiku"><option value="claude-opus-5-5"><option value="claude-sonnet-5-5"><option value="claude-haiku-5-5"></datalist>
+    <select id="effort" title="Effort"><option value="">effort: default</option><option>low</option><option>medium</option><option>high</option><option>xhigh</option><option>max</option></select>
+    <div id="status">ready</div>
+  </div>
 </footer>
 </div>
 </div>
@@ -158,11 +209,21 @@
 const TOKEN = "__TOKEN__";
 const $ = id => document.getElementById(id);
 const api = (path, opts = {}) => fetch(path, { ...opts, headers: { "X-Token": TOKEN, "Content-Type": "application/json", ...(opts.headers || {}) } }).then(r => r.json());
+const post = (path, body) => api(path, { method: "POST", body: JSON.stringify(body || {}) });
 
 const SETTINGS = ["model","effort","permission_mode","browser","allowed_tools","max_budget","extra_args","partial","cont","fork","require_api_key","showRaw"];
 // system event subtypes worth a line in the chat; the rest are progress/bookkeeping.
 const SHOWN_SYSTEM = new Set(["api_retry", "api_error", "compact_boundary", "informational"]);
-const state = { sessionId: null, runId: null, es: null, cost: 0, tools: {}, streamed: new Set(), blocks: {}, curMsgId: null, started: 0, timer: null };
+
+// App-wide state, and the view: the session shown in the chat. Other sessions' runs keep going
+// on the server while you look elsewhere; opening one replays its run and follows it live.
+const state = { home: "", defaultCwd: "", folders: [], status: {}, titles: {}, expanded: new Set(), cost: 0, images: [], load: 0 };
+function freshView(cwd, sessionId = null) {
+  return { cwd, sessionId, runId: null, es: null, followup: null, agent: null, openedAt: Date.now(),
+           tools: {}, streamed: new Set(), blocks: {}, curMsgId: null, cards: new Map(),
+           claudeState: null, bgTasks: [], thinkingTokens: 0, statusText: "", started: 0, interruptSent: false };
+}
+let V = freshView("");
 
 // ---------- settings persistence ----------
 function loadSettings() {
@@ -176,7 +237,13 @@ function saveSettings() {
 }
 SETTINGS.forEach(k => $(k).addEventListener("change", saveSettings));
 $("toggleSettings").onclick = () => $("settings").classList.toggle("open");
+// Mode and model apply to a running Claude right away, as in the Claude app.
+$("permission_mode").addEventListener("change", () => {
+  if (V.runId && $("permission_mode").value) post("/api/control/" + V.runId, { subtype: "set_permission_mode", mode: $("permission_mode").value });
+});
+$("model").addEventListener("change", () => { if (V.runId) post("/api/control/" + V.runId, { subtype: "set_model", model: $("model").value }); });
 
+// ---------- tiny markdown ----------
 // ---------- tiny markdown ----------
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 function inline(s) {
@@ -225,6 +292,7 @@ function md(src) {
   return out;
 }
 
+
 // ---------- rendering ----------
 const log = $("logInner");
 const atBottom = () => { const el = $("log"); return el.scrollHeight - el.scrollTop - el.clientHeight < 40; };
@@ -232,31 +300,28 @@ let stick = true;  // follow output unless the user scrolled up
 $("log").addEventListener("scroll", () => { stick = atBottom(); });
 const follow = () => { if (stick) $("log").scrollTop = $("log").scrollHeight; };
 function add(el, parentToolId) {
-  if (parentToolId) el.classList.add("sub");
+  if (parentToolId) el.classList.add("nested");
   log.appendChild(el);
   follow();
   return el;
 }
 function div(cls, html) { const d = document.createElement("div"); d.className = "msg " + cls; if (html != null) d.innerHTML = html; return d; }
-function renderText(el) {
-  el.innerHTML = md(el._src || "");
-  follow();
-}
-let pending = new Set();
+function renderText(el) { el.innerHTML = md(el._src || ""); follow(); }
+let pendingRender = new Set();
 function scheduleRender(el) {
-  pending.add(el);
-  if (pending.size === 1) requestAnimationFrame(() => { pending.forEach(renderText); pending = new Set(); });
+  pendingRender.add(el);
+  if (pendingRender.size === 1) requestAnimationFrame(() => { pendingRender.forEach(renderText); pendingRender = new Set(); });
 }
 function toolArg(name, input) {
   if (!input) return "";
   return input.command || input.file_path || input.path || input.pattern || input.url || input.query || input.description || input.prompt || JSON.stringify(input);
 }
 function renderToolUse(b, parent) {
-  if (state.tools[b.id]) return;
+  if (V.tools[b.id]) return;
   const d = document.createElement("details");
   d.className = "msg tool";
   d.innerHTML = `<summary><span class="name">${esc(b.name)}</span><span class="arg">${esc(String(toolArg(b.name, b.input)).slice(0, 300))}</span></summary><pre>${esc(JSON.stringify(b.input, null, 2))}</pre>`;
-  state.tools[b.id] = d;
+  V.tools[b.id] = d;
   add(d, parent);
 }
 function resultText(c) {
@@ -265,7 +330,7 @@ function resultText(c) {
   return JSON.stringify(c, null, 2);
 }
 function renderToolResult(b) {
-  const d = state.tools[b.tool_use_id];
+  const d = V.tools[b.tool_use_id];
   let txt = resultText(b.content);
   if (txt.length > 20000) txt = txt.slice(0, 20000) + `\n… (${txt.length - 20000} more chars)`;
   const pre = document.createElement("pre"); pre.textContent = txt;
@@ -273,7 +338,7 @@ function renderToolResult(b) {
   else add(div("meta", "tool result: " + esc(txt.slice(0, 500))));
 }
 // images: [{media_type, data}] (base64), shown as thumbnails under the text; click opens full size.
-function renderUserPrompt(text, images = []) {
+function renderUserPrompt(text, images = [], note = "") {
   const d = div("user"); d.textContent = text || "(image)";
   if (images.length) {
     const row = document.createElement("div"); row.className = "user-imgs";
@@ -285,43 +350,69 @@ function renderUserPrompt(text, images = []) {
     d.appendChild(row);
   }
   stick = true; add(d);
+  if (note) add(div("note", esc(note)));
 }
 
 function onEvent(ev) {
   if ($("showRaw").checked) add(div("raw", esc(JSON.stringify(ev))));
   const parent = ev.parent_tool_use_id || null;
   switch (ev.type) {
+    case "gui_prompt":  // your prompt, or a message sent while Claude worked
+      renderUserPrompt(ev.text, ev.images || [], ev.steer ? "sent while Claude was working" : ev.queued ? "queued: Claude gets it as soon as this run ends" : "");
+      V.interruptSent = false; V.interrupted = false;
+      break;
+    case "gui_unqueued":  // the run was stopped: queued messages come back to the prompt box
+      if (ev.text) { $("prompt").value = (ev.text + "\n" + $("prompt").value).trim(); autosize(); }
+      if (ev.images && ev.images.length) { state.images.push(...ev.images); renderAttachments(); }
+      add(div("meta", "↳ run stopped; your queued message is back in the prompt box"));
+      break;
+    case "gui_followup": V.followup = ev.run_id; break;
+    case "control_request":
+      if (ev.request && ev.request.subtype === "can_use_tool") renderCard(ev);
+      break;
+    case "gui_answered": resolveCard(ev.request_id, ev.summary); break;
+    case "control_response": {  // the session title the server asked claude for
+      const t = ev.response && ev.response.response && ev.response.response.title;
+      if (t && V.sessionId) { state.titles[V.sessionId] = t; showTitle(); refreshSessions(); }
+      break;
+    }
     case "system":
       if (ev.subtype === "init") {
         setSession(ev.session_id);
-        const src = ev.apiKeySource, api = src === "ANTHROPIC_API_KEY" || src === "apiKeyHelper";
-        const b = $("authBadge"); b.textContent = "auth: " + src; b.className = "badge " + (api ? "ok" : "warn");
-        b.title = api ? "Billed to your API key (Console credits)" : "NOT an API key — this run uses your subscription / login";
-        state.statusText = `${ev.model} · ${ev.permissionMode || ""} · ${ev.cwd}`;
+        const src = ev.apiKeySource, isApi = src === "ANTHROPIC_API_KEY" || src === "apiKeyHelper";
+        const b = $("authBadge"); b.textContent = "auth: " + src; b.className = "badge " + (isApi ? "ok" : "warn");
+        b.title = isApi ? "Billed to your API key (Console credits)" : "NOT an API key — this run uses your subscription / login";
+        V.statusText = `${ev.model} · ${ev.permissionMode || ""}`;
+        if (ev.permissionMode && [...$("permission_mode").options].some(o => o.value === ev.permissionMode)) $("permission_mode").value = ev.permissionMode;
+      } else if (ev.subtype === "session_state_changed") {
+        V.claudeState = ev.state; updatePlaceholder();
+      } else if (ev.subtype === "background_tasks_changed") {
+        V.bgTasks = Array.isArray(ev.tasks) ? ev.tasks : []; updatePlaceholder();
+      } else if (ev.subtype === "task_notification" && !ev.ambient) {
+        add(div("meta", esc(`⚙ background task ${ev.status || "ended"}` + (ev.summary ? ": " + ev.summary : ""))));
       } else if (ev.subtype === "thinking_tokens") {
-        // Progress estimate for (usually hidden) thinking: show it in the status line, not the log.
-        state.thinkingTokens = ev.estimated_tokens || 0;
+        V.thinkingTokens = ev.estimated_tokens || 0;
       } else if (SHOWN_SYSTEM.has(ev.subtype) || /^error/.test(ev.subtype || "")) {
         add(div("meta", esc(`[${ev.subtype}] ` + (ev.message || ev.content || ""))));
-      }  // other system events (status, hooks, progress, …) only appear with "show raw"
+      }
       break;
     case "stream_event": {
       const e = ev.event || {};
-      if (e.type === "message_start") { state.curMsgId = e.message && e.message.id; state.streamed.add(state.curMsgId); state.blocks = {}; state.thinkingTokens = 0; }
+      if (e.type === "message_start") { V.curMsgId = e.message && e.message.id; V.streamed.add(V.curMsgId); V.blocks = {}; V.thinkingTokens = 0; }
       else if (e.type === "content_block_start") {
         const t = e.content_block && e.content_block.type;
-        if (t !== "thinking") state.thinkingTokens = 0;
-        if (t === "text") state.blocks[e.index] = add(div("text"), parent);
-        else if (t === "thinking") state.blocks[e.index] = add(div("thinking"), parent);
+        if (t !== "thinking") V.thinkingTokens = 0;
+        if (t === "text") V.blocks[e.index] = add(div("text"), parent);
+        else if (t === "thinking") V.blocks[e.index] = add(div("thinking"), parent);
       } else if (e.type === "content_block_delta") {
-        const el = state.blocks[e.index]; if (!el) break;
+        const el = V.blocks[e.index]; if (!el) break;
         if (e.delta.type === "text_delta") { el._src = (el._src || "") + e.delta.text; scheduleRender(el); }
         else if (e.delta.type === "thinking_delta") { el.textContent += e.delta.thinking; follow(); }
       }
       break;
     }
     case "assistant": {
-      const m = ev.message || {}, streamed = state.streamed.has(m.id);
+      const m = ev.message || {}, streamed = V.streamed.has(m.id);
       for (const b of m.content || []) {
         if (b.type === "text" && !streamed) { const el = add(div("text"), parent); el._src = b.text; renderText(el); }
         else if (b.type === "thinking" && !streamed && b.thinking) add(div("thinking"), parent).textContent = b.thinking;
@@ -337,45 +428,143 @@ function onEvent(ev) {
     }
     case "result": {
       setSession(ev.session_id);
+      const wasInterrupt = V.interruptSent && ev.is_error && ev.subtype === "error_during_execution";
+      V.interruptSent = false;
       const runCost = ev.run_cost_usd ?? ev.total_cost_usd;
-      if (typeof runCost === "number") { state.cost += runCost; $("costBadge").textContent = "spent $" + state.cost.toFixed(4); }
+      if (typeof runCost === "number" && !V.replaying) { state.cost += runCost; $("costBadge").textContent = "spent $" + state.cost.toFixed(4); }
+      if (wasInterrupt) { V.interrupted = true; add(div("meta", "⏹ Interrupted")); break; }
+      if (!ev.result && !ev.is_error && !(ev.num_turns > 0)) break;  // empty bookkeeping result
       const u = ev.usage || {};
       const tok = `in ${u.input_tokens ?? "?"} · cache r/w ${u.cache_read_input_tokens ?? 0}/${u.cache_creation_input_tokens ?? 0} · out ${u.output_tokens ?? "?"}`;
       const ok = !ev.is_error;
       add(div("meta", `${ok ? "✓" : "✗ " + esc(ev.subtype)} · ${(ev.duration_ms / 1000).toFixed(1)}s · ${ev.num_turns} turns · $${(runCost || 0).toFixed(4)}${ev.run_cost_usd != null && Math.abs(ev.total_cost_usd - ev.run_cost_usd) > 1e-6 ? " (session $" + ev.total_cost_usd.toFixed(2) + ")" : ""} · ${tok}`));
       if (!ok && ev.result) add(div("stderr", esc(ev.result)));
-      if (ev.permission_denials && ev.permission_denials.length)
-        add(div("meta", "⚠ denied tools: " + esc(ev.permission_denials.map(d => d.tool_name).join(", ")) + " — allow them in Settings (Allowed tools / Permissions) and ask again."));
       break;
     }
   }
 }
 
+// ---------- cards: approvals, questions, plans ----------
+// claude asks the app (can_use_tool) and waits, as the Claude app shows a prompt: allow or deny
+// a tool, answer Claude's multiple-choice questions (AskUserQuestion), approve a plan.
+function renderCard(ev) {
+  if (V.cards.has(ev.request_id)) return;
+  const r = ev.request, input = r.input || {};
+  const card = div("card"); card.dataset.rid = ev.request_id;
+  V.cards.set(ev.request_id, card);
+  if (r.tool_name === "AskUserQuestion" && Array.isArray(input.questions)) questionCard(card, ev, input);
+  else if (r.tool_name === "ExitPlanMode") planCard(card, ev, input);
+  else toolCard(card, ev, r, input);
+  stick = true; add(card); updatePlaceholder();
+  const first = card.querySelector("button, input"); if (first && !V.replaying) first.focus({ preventScroll: true });
+}
+function respond(rid, response, summary) {
+  const card = V.cards.get(rid);
+  if (card) card.querySelectorAll("button, input").forEach(el => el.disabled = true);
+  post("/api/respond/" + V.runId, { request_id: rid, response, summary }).then(r => {
+    if (!r.ok) resolveCard(rid, "no longer waiting for an answer");
+  });
+}
+function resolveCard(rid, summary) {
+  const card = V.cards.get(rid); if (!card) return;
+  V.cards.delete(rid);
+  const line = div("meta", "↳ " + esc(summary || "answered"));
+  card.replaceWith(line); updatePlaceholder();
+}
+function feedbackBox(card, ev, label) {
+  const fb = document.createElement("input"); fb.className = "fb"; fb.placeholder = label;
+  fb.addEventListener("keydown", e => {
+    if (e.key === "Enter" && fb.value.trim()) respond(ev.request_id, { behavior: "deny", message: fb.value.trim() }, "you said: " + fb.value.trim());
+  });
+  card.appendChild(fb);
+}
+function button(text, cls, onclick) {
+  const b = document.createElement("button"); b.textContent = text; if (cls) b.className = cls; b.onclick = onclick; return b;
+}
+function toolPreview(name, input) {
+  if (name === "Bash") return `<pre>${esc(input.command || "")}</pre>`;
+  if (name === "Edit" || name === "MultiEdit") {
+    const edits = input.edits || [{ old_string: input.old_string, new_string: input.new_string }];
+    return `<div class="why">${esc(input.file_path || "")}</div>` + edits.slice(0, 5).map(e =>
+      `<pre>${esc(String(e.old_string || "").split("\n").map(l => "- " + l).join("\n"))}\n${esc(String(e.new_string || "").split("\n").map(l => "+ " + l).join("\n"))}</pre>`).join("");
+  }
+  if (name === "Write") return `<div class="why">${esc(input.file_path || "")}</div><pre>${esc(String(input.content || "").split("\n").slice(0, 40).join("\n"))}</pre>`;
+  if (input.url) return `<pre>${esc(input.url)}</pre>`;
+  if (input.file_path) return `<pre>${esc(input.file_path)}</pre>`;
+  return `<pre>${esc(JSON.stringify(input, null, 2))}</pre>`;
+}
+const ruleText = sugg => (sugg || []).flatMap(s => (s.rules || []).map(r => r.ruleContent ? `${r.toolName}(${r.ruleContent})` : r.toolName)).join(", ");
+function toolCard(card, ev, r, input) {
+  const name = r.display_name || r.tool_name;
+  card.innerHTML = `<h4>${esc(r.title || `Allow Claude to use ${name}?`)}</h4>`
+    + (r.description && r.description !== input.command ? `<div class="why">${esc(r.description)}</div>` : "")
+    + toolPreview(r.tool_name, input)
+    + (r.decision_reason ? `<div class="why">${esc(r.decision_reason)}</div>` : "");
+  const btns = document.createElement("div"); btns.className = "btns";
+  btns.append(button("Allow", "primary", () => respond(ev.request_id, { behavior: "allow", updatedInput: input }, `allowed ${name}`)));
+  if (r.permission_suggestions && r.permission_suggestions.length) {
+    const rules = ruleText(r.permission_suggestions);
+    const b = button("Always allow", "", () => respond(ev.request_id,
+      { behavior: "allow", updatedInput: input, updatedPermissions: r.permission_suggestions }, `allowed ${name}, and from now on: ${rules || "always"}`));
+    b.title = "Remember: " + (rules || "allow this") + " (" + [...new Set(r.permission_suggestions.map(s => s.destination))].join(", ") + ")";
+    btns.append(b);
+  }
+  btns.append(button("Deny", "", () => respond(ev.request_id, { behavior: "deny", message: "The user denied this." }, `denied ${name}`)));
+  card.appendChild(btns);
+  feedbackBox(card, ev, "Or tell Claude what to do instead, and press Enter");
+}
+function questionCard(card, ev, input) {
+  const qs = input.questions, answers = {};
+  card.innerHTML = `<h4>Claude has ${qs.length === 1 ? "a question" : qs.length + " questions"}</h4>`;
+  const submit = () => respond(ev.request_id, { behavior: "allow", updatedInput: { ...input, answers } },
+    "answered: " + qs.map(q => answers[q.question]).join(" · "));
+  const single = qs.length === 1 && !qs[0].multiSelect;
+  const go = button("Submit", "primary", submit);
+  const check = () => { go.disabled = !qs.every(q => answers[q.question]); };
+  qs.forEach(q => {
+    const box = document.createElement("div"); box.className = "q";
+    box.innerHTML = (q.header ? `<div class="qh">${esc(q.header)}</div>` : "") + `<div class="qt">${esc(q.question)}</div>`;
+    const picked = new Set();
+    (q.options || []).forEach(o => {
+      const b = button("", "opt", () => {
+        if (q.multiSelect) { picked.has(o.label) ? picked.delete(o.label) : picked.add(o.label); b.classList.toggle("sel"); answers[q.question] = [...picked].join(", "); }
+        else { box.querySelectorAll(".opt").forEach(x => x.classList.remove("sel")); b.classList.add("sel"); answers[q.question] = o.label; }
+        other.value = ""; check();
+        if (single) submit();  // one question, one choice: answered with the click, as in the app
+      });
+      b.innerHTML = esc(o.label) + (o.description ? `<small>${esc(o.description)}</small>` : "");
+      box.appendChild(b);
+    });
+    const other = document.createElement("input"); other.className = "fb"; other.placeholder = "Other: type your own answer";
+    other.addEventListener("input", () => {
+      box.querySelectorAll(".opt").forEach(x => x.classList.remove("sel")); picked.clear();
+      if (other.value.trim()) answers[q.question] = other.value.trim(); else delete answers[q.question];
+      check();
+    });
+    other.addEventListener("keydown", e => { if (e.key === "Enter" && !go.disabled) submit(); });
+    box.appendChild(other);
+    card.appendChild(box);
+  });
+  const btns = document.createElement("div"); btns.className = "btns";
+  if (!single) btns.append(go);
+  btns.append(button("Skip", "", () => respond(ev.request_id, { behavior: "deny", message: "The user declined to answer the question(s)." }, "skipped the question")));
+  card.appendChild(btns); check();
+}
+function planCard(card, ev, input) {
+  card.innerHTML = `<h4>Claude's plan, ready to start?</h4><div class="plan text">${md(String(input.plan || ""))}</div>`;
+  const btns = document.createElement("div"); btns.className = "btns";
+  const setMode = mode => [{ type: "setMode", mode, destination: "session" }];
+  btns.append(
+    button("Yes, and accept edits", "primary", () => { $("permission_mode").value = "acceptEdits"; saveSettings();
+      respond(ev.request_id, { behavior: "allow", updatedInput: input, updatedPermissions: setMode("acceptEdits") }, "plan approved; edits accepted automatically"); }),
+    button("Yes, ask before edits", "", () => { $("permission_mode").value = "default"; saveSettings();
+      respond(ev.request_id, { behavior: "allow", updatedInput: input, updatedPermissions: setMode("default") }, "plan approved; asking before edits"); }),
+    button("No, keep planning", "", () => respond(ev.request_id, { behavior: "deny", message: "The user wants to keep planning." }, "kept planning")));
+  card.appendChild(btns);
+  feedbackBox(card, ev, "Or tell Claude what to change in the plan, and press Enter");
+}
+
 // ---------- sessions ----------
-// The working directory belongs to the session: it is fixed from the first prompt (or a resume)
-// until "New" starts another session.
-function lockCwd(cwd) {
-  state.sessionCwd = cwd; $("cwd").value = cwd; $("cwd").readOnly = true;
-  $("cwd").title = "Working directory of this session (locked). Click New to start a session elsewhere.";
-}
-function unlockCwd() {
-  state.sessionCwd = null; $("cwd").readOnly = false; $("cwd").title = "Working directory";
-}
-function setSession(id) {
-  if (!id) return;
-  const fresh = id !== state.sessionId;
-  state.sessionId = id;
-  if (fresh) markActive();
-  $("sessBadge").textContent = "session " + id.slice(0, 8);
-  $("sessBadge").title = id;
-  $("sessBadge").className = "badge ok";
-}
-function newSession() {
-  if (state.runId) return;  // can't switch sessions while a prompt is running
-  state.sessionId = null; state.tools = {}; state.streamed = new Set(); unlockCwd();
-  $("sessBadge").textContent = "new session"; $("sessBadge").className = "badge";
-  log.innerHTML = ""; markActive(); $("prompt").focus();
-}
 // Shows a path with the home directory as "~" (display only).
 const tilde = p => state.home && (p === state.home || p.startsWith(state.home + "/")) ? "~" + p.slice(state.home.length) : p;
 const baseName = p => p.replace(/\/+$/, "").split("/").pop() || p;
@@ -387,96 +576,320 @@ function ago(t) {
   if (s < 7 * 86400) return Math.floor(s / 86400) + "d";
   return new Date(t * 1000).toLocaleDateString([], { month: "short", day: "numeric" });
 }
-// Sidebar: sessions grouped by folder. The current folder comes first (even with no sessions
-// yet), then other folders by their most recent session. Opening a session from another folder
-// switches the working directory to that folder.
-async function refreshSessions() {
-  const cwd = $("cwd").value;
-  const [here, all] = await Promise.all([
-    api("/api/sessions?cwd=" + encodeURIComponent(cwd)),
-    api("/api/sessions/all?exclude=" + encodeURIComponent(cwd)),
-  ]);
-  const groups = new Map([[cwd, Array.isArray(here) ? here : []]]);
-  for (const s of (all && all.sessions) || []) {
-    if (!groups.has(s.cwd)) groups.set(s.cwd, []);
-    groups.get(s.cwd).push(s);
-  }
-  let html = "";
-  for (const [dir, list] of groups) {
-    const current = dir === cwd;
-    html += `<div class="grp${current ? " current" : ""}">
-      <div class="grp-h" title="${esc(dir)}"><span class="grp-name">${esc(baseName(dir) || dir)}</span>
-        <span class="grp-path"><bdi>${esc(tilde(dir))}</bdi></span>
-        <button class="grp-new" data-cwd="${esc(dir)}" title="New session in ${esc(tilde(dir))}">+</button></div>`
-      + (list.length ? list.map(s => `<div class="sess" data-id="${s.id}" data-cwd="${esc(dir)}" title="${esc(s.title || s.id)}">
-          <span class="sess-t">${esc(s.title || s.id.slice(0, 8))}</span><span class="sess-ago">${ago(s.mtime)}</span></div>`).join("")
-        : `<div class="sess-empty">No sessions yet</div>`)
-      + "</div>";
-  }
-  $("sessList").innerHTML = html;
-  markActive();
-  $("folders").innerHTML = ((all && all.folders) || []).map(f => `<option value="${esc(f)}">`).join("");
+const lastFolder = () => localStorage.getItem("cpg.lastCwd") || state.defaultCwd;
+function setSession(id) {
+  if (!id) return;
+  const fresh = id !== V.sessionId;
+  V.sessionId = id;
+  if (fresh) { markActive(); showFolder(); }
+  if (fresh && !document.querySelector(`#sessList .sess[data-id="${id}"]`)) setTimeout(refreshSessions, 1500);
+  $("sessBadge").className = "badge ok";
+  showTitle();
 }
-function markActive() {
-  for (const el of document.querySelectorAll("#sessList .sess"))
-    el.classList.toggle("active", el.dataset.id === state.sessionId);
+// Leaves the current view (its run, if any, keeps going on the server).
+function clearView(cwd, sessionId = null) {
+  if (V.es) V.es.close();
+  state.load++;  // drop any history still loading for the previous view
+  V = freshView(cwd, sessionId);
+  log.innerHTML = ""; stick = true;
+  $("prompt").disabled = false; $("send").disabled = false;
+  setRunUI(); showFolder(); markActive(); showTitle();
 }
-$("sessList").addEventListener("click", e => {
-  const plus = e.target.closest(".grp-new");
-  if (plus) return newSessionIn(plus.dataset.cwd);
-  const item = e.target.closest(".sess");
-  if (item) openSession(item.dataset.id, item.dataset.cwd);
-});
-// Fresh session in a given folder (the "+" next to a folder).
-function newSessionIn(dir) {
-  if (state.runId) return;
-  newSession();
-  $("cwd").value = dir; localStorage.setItem("cpg.cwd", dir);
+function newSession(cwd) {
+  clearView(cwd || lastFolder());
+  $("sessBadge").textContent = "new session"; $("sessBadge").className = "badge"; document.title = "claude -p";
+  refreshSessions(); $("prompt").focus();
+}
+// Opens a stored session: its history, then, if a run of it is going, that run live (replayed
+// from its start: prompts, answers, cards still waiting for you).
+async function openSession(id, cwd, force = false) {
+  if (!force && id === V.sessionId && !V.agent) return;
+  clearView(cwd, id);
+  localStorage.setItem("cpg.lastCwd", cwd);
+  const st = state.status[id], live = st && st.active;
+  const load = state.load;
+  let hist;
+  try { hist = await api(`/api/history?cwd=${encodeURIComponent(cwd)}&id=${id}${live ? "&before=" + st.started : ""}`); }
+  catch (e) { hist = { error: e.message }; }
+  if (load !== state.load) return;
+  if (!Array.isArray(hist)) { add(div("stderr", esc("Could not load this session's history: " + ((hist && hist.error) || "unknown error")))); hist = []; }
+  renderHistory(hist);
+  if (live) attach(st.run_id);
   refreshSessions();
+  $("prompt").focus();
 }
-// Open a stored session: its folder becomes the (locked) working directory, its history is shown.
-async function openSession(id, cwd) {
-  if (state.runId || id === state.sessionId) return;
-  const otherFolder = cwd !== $("cwd").value;
-  newSession(); setSession(id); lockCwd(cwd); markActive();
-  if (otherFolder) localStorage.setItem("cpg.cwd", cwd);
-  const hist = await api(`/api/history?cwd=${encodeURIComponent(cwd)}&id=${id}`);
+function renderHistory(hist) {
   for (const h of hist) {
     if (h.type === "user") {
       const c = h.message.content;
-      if (typeof c === "string") { if (!c.startsWith("<")) renderUserPrompt(c); }
+      if (typeof c === "string") { if (/^\[Request interrupted by user/.test(c)) add(div("meta", "⏹ Interrupted")); else if (!c.startsWith("<")) renderUserPrompt(c); }
       else if (Array.isArray(c)) {
         const t = c.filter(b => b.type === "text").map(b => b.text).join("\n");
         const imgs = c.filter(b => b.type === "image" && b.source && b.source.type === "base64")
                       .map(b => ({ media_type: b.source.media_type, data: b.source.data }));
-        if ((t && !t.startsWith("<")) || imgs.length) renderUserPrompt(t.startsWith("<") ? "" : t, imgs);
+        if (/^\[Request interrupted by user/.test(t)) add(div("meta", "⏹ Interrupted"));
+        else if ((t && !t.startsWith("<")) || imgs.length) renderUserPrompt(t.startsWith("<") ? "" : t, imgs);
         c.filter(b => b.type === "tool_result").forEach(renderToolResult);
       }
     } else onEvent({ type: "assistant", message: { ...h.message, id: "hist-" + Math.random() } });
   }
-  add(div("meta", "— resumed; next prompt continues this session —"));
-  if (otherFolder) refreshSessions();
 }
-$("newSession").onclick = newSession;
+// Sidebar: sessions grouped by folder. The current folder comes first (even with no sessions
+// yet), then other folders by their most recent session.
+async function refreshSessions() {
+  const cwd = V.cwd || lastFolder();
+  refreshProfiles();  // the remembered profile can differ per folder
+  const [here, all, spaces] = await Promise.all([
+    api("/api/sessions?cwd=" + encodeURIComponent(cwd)),
+    api("/api/sessions/all?exclude=" + encodeURIComponent(cwd)),
+    api("/api/spaces"),
+  ]);
+  const groups = new Map([[cwd, Array.isArray(here) ? here : []]]);
+  // Cowork spaces (Claude desktop app): their folders get a group even before any session here.
+  const spaceOf = new Map();
+  for (const sp of Array.isArray(spaces) ? spaces : [])
+    sp.folders.forEach((f, i) => { spaceOf.set(f, { ...sp, folder: f, imported: sp.imported[i] }); if (!groups.has(f)) groups.set(f, []); });
+  for (const s of (all && all.sessions) || []) {
+    if (!groups.has(s.cwd)) groups.set(s.cwd, []);
+    groups.get(s.cwd).push(s);
+  }
+  state.folders = [...new Set([cwd, ...((all && all.folders) || []), ...spaceOf.keys(), state.defaultCwd].filter(Boolean))];
+  let html = "";
+  for (const [dir, list] of groups) {
+    const current = dir === cwd, sp = spaceOf.get(dir);
+    html += `<div class="grp${current ? " current" : ""}">
+      <div class="grp-h" title="${esc(dir)}"><span class="grp-name">${esc(sp ? sp.name : baseName(dir) || dir)}</span>
+        ${sp ? '<span class="cowork" title="Cowork space from the Claude app. Here it runs in Claude Code on your API key.">Cowork</span>' : ""}
+        <span class="grp-path"><bdi>${esc(tilde(dir))}</bdi></span>
+        <button class="grp-new" data-cwd="${esc(dir)}" title="New session in ${esc(tilde(dir))}">+</button></div>`
+      + (sp ? `<div class="space-info">${sp.memoryNotes ? `memory: ${sp.memoryNotes} notes${sp.imported ? "" : " (imported on first prompt)"}
+          <button class="space-mem" data-id="${esc(sp.id)}" data-folder="${esc(dir)}" title="Copy new or changed memory notes from the Cowork space">↻</button>` : "no Cowork memory"} · <span title="Cowork conversations are stored in your claude.ai account and run on the subscription, so they open only in the Claude app">conversations: in the Claude app</span></div>` : "")
+      + (list.length ? list.map(s => { state.titles[s.id] = s.title; return `<div class="sess" data-id="${s.id}" data-cwd="${esc(dir)}"
+          title="${esc(s.title || s.id)}${s.prompt && s.prompt !== s.title ? "\n\nFirst prompt: " + esc(s.prompt) : ""}">
+          <span class="dot"></span><span class="sess-t">${esc(s.title || s.id.slice(0, 8))}</span>`
+          + (s.agents ? `<button class="sub-tog" data-id="${s.id}" data-cwd="${esc(dir)}" title="${s.agents} sub-session${s.agents === 1 ? "" : "s"} (subagents)">${state.expanded.has(s.id) ? "▾" : "▸"} ${s.agents}</button>` : "")
+          + `<span class="sess-ago">${ago(s.mtime)}</span></div>`
+          + (s.agents && state.expanded.has(s.id) ? `<div class="subs" data-for="${s.id}"></div>` : ""); }).join("")
+        : `<div class="sess-empty">No sessions yet</div>`)
+      + "</div>";
+  }
+  $("sessList").innerHTML = html;
+  markActive(); paintDots(); showTitle();
+  for (const box of document.querySelectorAll("#sessList .subs")) loadSubs(box);
+}
+function markActive() {
+  for (const el of document.querySelectorAll("#sessList .sess"))
+    el.classList.toggle("active", el.dataset.id === V.sessionId && !V.agent);
+  for (const el of document.querySelectorAll("#sessList .sub"))
+    el.classList.toggle("active", !!V.agent && el.dataset.agent === V.agent.agent);
+  paintDots();
+}
+
+// ---------- session status dots ----------
+// The server reports each session's latest run (all browser tabs' runs): running, waiting for
+// background tasks, needing you (an approval or answer, or it ended on a question), done.
+// Done and needing-you-after-the-end stay until you open the session.
+const DOT_TITLES = { running: "Claude is working", background: "Waiting for background tasks",
+  done: "Finished (not opened since)", attention: "Needs you: Claude waits for an approval or an answer, asked a question, or the run failed" };
+const seenMap = () => JSON.parse(localStorage.getItem("cpg.seen") || "{}");
+function markSeen(id) {
+  if (!id) return;
+  const seen = seenMap(); seen[id] = Date.now();
+  const keep = Object.entries(seen).sort((a, b) => b[1] - a[1]).slice(0, 300);
+  localStorage.setItem("cpg.seen", JSON.stringify(Object.fromEntries(keep)));
+}
+function dotFor(id) {
+  const st = state.status[id];
+  if (!st || !st.status) return "";
+  if (st.active) return st.status;  // live: always shown, "needs you" included
+  if (id === V.sessionId && document.visibilityState === "visible") return "";  // you're looking at it
+  return st.at > (seenMap()[id] || 0) ? st.status : "";
+}
+function paintDots() {
+  for (const el of document.querySelectorAll("#sessList .sess")) {
+    const d = el.querySelector(".dot"); if (!d) continue;
+    const s = dotFor(el.dataset.id);
+    if (d.dataset.s !== s) { if (s) d.dataset.s = s; else delete d.dataset.s; }
+    d.title = DOT_TITLES[s] || "";
+  }
+  // The browser tab tells you when some session needs you.
+  const need = Object.entries(state.status).filter(([id, st]) => st.active && st.status === "attention").length;
+  const t = V.sessionId && state.titles[V.sessionId];
+  document.title = (need ? `(${need}) ` : "") + (t ? t + " · claude -p" : "claude -p");
+}
+async function pollStatus() {
+  try { state.status = await api("/api/session-status") || {}; } catch { return; }
+  if (V.sessionId && document.visibilityState === "visible" && state.status[V.sessionId]) markSeen(V.sessionId);
+  // The open session got a run elsewhere (another tab): follow it.
+  const mine = V.sessionId && state.status[V.sessionId];
+  if (mine && mine.active && !V.runId && !V.agent && mine.run_id !== V.lastRun) openSession(V.sessionId, V.cwd, true);
+  // A session that started running elsewhere and isn't listed yet. (Once per session: one that
+  // isn't among the listed ones would otherwise reload the list forever.)
+  state.statusListed ??= new Set();
+  const unlisted = Object.keys(state.status).filter(id => !state.statusListed.has(id) && !document.querySelector(`#sessList .sess[data-id="${id}"]`));
+  unlisted.forEach(id => state.statusListed.add(id));
+  if (unlisted.length) refreshSessions();
+  else {
+    paintDots();
+    for (const box of document.querySelectorAll("#sessList .subs")) {
+      const st = state.status[box.dataset.for];
+      if (st && (st.active || st.at > Date.now() - 5000)) loadSubs(box);
+    }
+  }
+}
+setInterval(pollStatus, 2000);
+document.addEventListener("visibilitychange", pollStatus);
+$("sessList").addEventListener("click", e => {
+  const mem = e.target.closest(".space-mem");
+  if (mem) return refreshSpaceMemory(mem.dataset.id, mem.dataset.folder);
+  const tog = e.target.closest(".sub-tog");
+  if (tog) { e.stopPropagation(); return toggleSubs(tog.dataset.id); }
+  const sub = e.target.closest(".sub");
+  if (sub) return openSubagent(sub.dataset.sid, sub.dataset.cwd, sub.dataset.agent);
+  const plus = e.target.closest(".grp-new");
+  if (plus) { localStorage.setItem("cpg.lastCwd", plus.dataset.cwd); return newSession(plus.dataset.cwd); }
+  const item = e.target.closest(".sess");
+  if (item) openSession(item.dataset.id, item.dataset.cwd);
+});
+async function refreshSpaceMemory(id, folder) {
+  const r = await post("/api/spaces/memory", { id, folder });
+  $("status").textContent = r.error ? "memory refresh failed: " + r.error
+    : `Cowork memory: ${r.copied} new, ${r.updated} updated note${r.updated === 1 ? "" : "s"}`;
+  refreshSessions();
+}
+
+// ---------- sub-sessions (subagents) ----------
+function toggleSubs(id) {
+  state.expanded.has(id) ? state.expanded.delete(id) : state.expanded.add(id);
+  refreshSessions();
+}
+async function loadSubs(box) {
+  const id = box.dataset.for, row = box.previousElementSibling, cwd = row && row.dataset.cwd;
+  if (!cwd) return;
+  const list = await api(`/api/subagents?cwd=${encodeURIComponent(cwd)}&id=${id}`);
+  if (!Array.isArray(list)) return;
+  const live = state.status[id] && state.status[id].active;
+  box.innerHTML = list.map(a => {
+    const s = a.finished === false && live ? "running" : "";
+    return `<div class="sub" data-sid="${id}" data-cwd="${esc(cwd)}" data-agent="${esc(a.id)}" style="padding-left:${14 + 12 * (a.depth || 1)}px"
+      title="${esc(a.description)}${a.agentType ? " (" + esc(a.agentType) + ")" : ""}${a.background ? ", in the background" : ""}${a.finished === false ? (live ? ", running" : ", did not finish") : ""}">
+      <span class="dot"${s ? ` data-s="${s}"` : ""}></span><span class="sess-t">${esc(a.description || a.id)}</span>
+      ${a.agentType ? `<span class="sub-type">${esc(a.agentType)}</span>` : ""}<span class="sess-ago">${ago(a.mtime)}</span></div>`;
+  }).join("") || `<div class="sess-empty">No sub-sessions</div>`;
+  markActive();
+}
+// A subagent's transcript, read-only: it can't be continued on its own, only through its session.
+async function openSubagent(sid, cwd, agent) {
+  clearView(cwd);
+  V.agent = { sid, cwd, agent };
+  $("prompt").disabled = true; $("send").disabled = true;
+  $("prompt").placeholder = "Read-only: this is a sub-session (a subagent's transcript). Click its session to continue that.";
+  $("sessBadge").textContent = "sub-session of " + (state.titles[sid] || sid.slice(0, 8)); $("sessBadge").className = "badge";
+  markActive(); showFolder();
+  const load = state.load;
+  let hist;
+  try { hist = await api(`/api/subagent-history?cwd=${encodeURIComponent(cwd)}&id=${sid}&agent=${encodeURIComponent(agent)}`); }
+  catch (e) { hist = { error: e.message }; }
+  if (load !== state.load) return;
+  if (!Array.isArray(hist)) { add(div("stderr", esc("Could not load this sub-session: " + ((hist && hist.error) || "unknown error")))); hist = []; }
+  renderHistory(hist);
+  add(div("meta", "— sub-session (read-only); click its session to continue the conversation —"));
+}
+// The session's title in the header and the browser tab.
+function showTitle() {
+  if (V.agent) return;
+  const t = V.sessionId && state.titles[V.sessionId];
+  if (V.sessionId) { $("sessBadge").textContent = t || "session " + V.sessionId.slice(0, 8); $("sessBadge").title = V.sessionId; }
+  paintDots();
+}
+$("newSession").onclick = () => newSession();
 if (localStorage.getItem("cpg.noside") === "1") document.body.classList.add("noside");
 $("toggleSide").onclick = () => localStorage.setItem("cpg.noside", document.body.classList.toggle("noside") ? "1" : "0");
-$("cwd").addEventListener("change", () => { localStorage.setItem("cpg.cwd", $("cwd").value); newSession(); refreshSessions(); });
+
+// ---------- folder (as in the Claude app: chosen for a new session, then fixed) ----------
+function showFolder() {
+  const b = $("folderBtn"), locked = !!(V.sessionId || V.agent);
+  b.textContent = "📁 " + (baseName(V.cwd || "") || "choose folder");
+  b.title = (V.cwd ? tilde(V.cwd) : "") + (locked ? " (the session's folder)" : " — click to choose another folder");
+  b.classList.toggle("locked", locked);
+}
+$("folderBtn").onclick = e => {
+  e.stopPropagation();
+  if (V.sessionId || V.agent) return;
+  const m = $("folderMenu");
+  if (!m.hidden) { m.hidden = true; return; }
+  m.innerHTML = state.folders.map(f => `<div class="fm" data-f="${esc(f)}"><span>${esc(baseName(f))}</span><small>${esc(tilde(f))}</small></div>`).join("")
+    + `<hr><div class="fm" data-pick="1">Choose folder…</div><div class="fm" data-type="1">Type a path…</div>`;
+  m.hidden = false;
+};
+$("folderMenu").onclick = async e => {
+  const it = e.target.closest(".fm"); if (!it) return;
+  $("folderMenu").hidden = true;
+  let dir = it.dataset.f;
+  if (it.dataset.pick) {
+    const r = await post("/api/pick-folder?start=" + encodeURIComponent(V.cwd || ""));
+    if (r.unsupported) dir = prompt("Folder for Claude to work in:", V.cwd || "");
+    else if (r.error) { $("status").textContent = "folder dialog: " + r.error; return; }
+    else dir = r.path;
+  } else if (it.dataset.type) dir = prompt("Folder for Claude to work in:", V.cwd || "");
+  if (!dir) return;
+  V.cwd = dir; localStorage.setItem("cpg.lastCwd", dir);
+  showFolder(); refreshSessions(); $("prompt").focus();
+};
+document.addEventListener("click", e => { if (!e.target.closest("#folderMenu")) $("folderMenu").hidden = true; });
 
 // ---------- running ----------
 const PLACEHOLDER = $("prompt").placeholder;
-function setRunning(on) {
-  $("stop").disabled = !on;
-  $("prompt").placeholder = on ? "Claude is working. Type to steer it: Enter sends this into the running turn (Esc stops)" : PLACEHOLDER;
-  clearInterval(state.timer);
-  if (on) {
-    state.started = Date.now(); state.statusText = "starting…"; state.thinkingTokens = 0;
-    const tick = () => { $("status").innerHTML = `<span class="spin">✻</span> ${Math.round((Date.now() - state.started) / 1000)}s · `
-      + (state.thinkingTokens ? `thinking ~${state.thinkingTokens.toLocaleString()} tok · ` : "") + esc(state.statusText); };
-    tick(); state.timer = setInterval(tick, 500);
-  }
+const waitingForTasks = () => V.runId && V.claudeState === "idle" && V.bgTasks.length > 0;
+function updatePlaceholder() {
+  if (V.agent) return;
+  $("prompt").placeholder = !V.runId ? PLACEHOLDER
+    : V.cards.size ? "Claude is waiting for your answer above. You can also type a message"
+    : waitingForTasks() ? "Claude is waiting for background tasks. Type to send it a message now"
+    : "Claude is working. Type to steer it: Enter sends this into the running turn (Esc interrupts)";
 }
+function setRunUI() {
+  const on = !!V.runId;
+  $("stop").disabled = !on;
+  updatePlaceholder();
+  clearInterval(state.timer);
+  if (!on) return;
+  const tick = () => {
+    const n = V.bgTasks.length, names = V.bgTasks.map(t => t.description || t.task_type).filter(Boolean).join(", ");
+    $("status").innerHTML = `<span class="spin">✻</span> ${Math.round((Date.now() - V.started) / 1000)}s · `
+      + (V.cards.size ? "waiting for you · "
+        : waitingForTasks() ? esc(`waiting for ${n} background task${n === 1 ? "" : "s"}: ${names}`) + " · "
+        : (V.thinkingTokens ? `thinking ~${V.thinkingTokens.toLocaleString()} tok · ` : "") + (n ? esc(`${n} in background`) + " · " : ""))
+      + (V.interruptSent ? "interrupting… (Esc again stops everything) · " : "")
+      + esc(V.statusText || "starting…");
+  };
+  tick(); state.timer = setInterval(tick, 500);
+}
+// Follows a run live: its events from the start (replayed), then as they come.
+function attach(runId) {
+  if (V.es) V.es.close();
+  V.runId = runId; V.lastRun = runId; V.started = (state.status[V.sessionId] || {}).started || Date.now(); V.followup = null;
+  V.replaying = true;  // until the server says the replay of earlier events is done
+  setRunUI();
+  const es = new EventSource(`/api/stream/${runId}?t=${TOKEN}`);
+  V.es = es;
+  const mine = V;  // events of a view you've left are dropped
+  es.addEventListener("event", m => { if (V === mine) onEvent(JSON.parse(m.data)); });
+  es.addEventListener("stderr", m => { if (V === mine) add(div("stderr", esc(JSON.parse(m.data)))); });
+  es.addEventListener("replayed", () => { if (V === mine) { V.replaying = false; const c = [...V.cards.values()].pop(); if (c) c.querySelector("button, input")?.focus({ preventScroll: true }); } });
+  es.addEventListener("exit", m => {
+    if (V !== mine) return;
+    const code = JSON.parse(m.data);
+    es.close(); V.es = null; V.runId = null; setRunUI();
+    if (code !== 0 && !V.interrupted) add(div("stderr", `claude exited with code ${code}`));
+    $("status").textContent = code === 0 || V.interrupted ? "ready" : `exited ${code}`;
+    if (V.followup) { V.started = Date.now(); attach(V.followup); }  // queued messages went on as the next run
+    pollStatus(); refreshSessions();
+  });
+  es.onerror = () => { if (V === mine && V.es === es) { es.close(); V.es = null; V.runId = null; setRunUI(); $("status").textContent = "stream closed"; } };
+}
+
 // ---------- pasted / dropped images ----------
-state.images = [];
 const MAX_EDGE = 1568; // the API scales larger images down anyway; smaller = fewer tokens
 function renderAttachments() {
   const box = $("attachments"); box.innerHTML = "";
@@ -522,8 +935,7 @@ $("prompt").addEventListener("paste", e => {
   const items = [...(e.clipboardData?.items || [])];
   const files = items.filter(i => i.kind === "file" && i.type.startsWith("image/")).map(i => i.getAsFile()).filter(Boolean);
   if (!files.length) return;
-  // Text in the clipboard too (e.g. cells copied from a spreadsheet): paste the text, not a picture of it.
-  if (e.clipboardData.getData("text/plain")) return;
+  if (e.clipboardData.getData("text/plain")) return;  // text too (spreadsheet cells): paste the text
   e.preventDefault();
   addImageFiles(files);
 });
@@ -535,74 +947,53 @@ $("prompt").addEventListener("drop", e => {
   e.preventDefault(); addImageFiles([...e.dataTransfer.files]);
 });
 
-state.queued = []; // messages that missed the running turn; sent as the next prompt when it ends
 async function send() {
+  if (V.agent) return;
   const prompt = $("prompt").value;
   const images = state.images.map(({ media_type, data }) => ({ media_type, data }));
   if (!prompt.trim() && !images.length) return;
   $("prompt").value = ""; autosize();
   state.images = []; renderAttachments();
-  if (state.runId) return steer(prompt, images);
+  if (V.runId) {
+    // While Claude works: into the running turn, or queued for right after the run (the server
+    // decides; the message shows up in the chat from the run's events).
+    const r = await post("/api/steer/" + V.runId, { prompt, images });
+    if (r.ok) return;
+  }
   return startRun(prompt, images);
 }
-// Mid-run message: written into the running claude's stdin, or queued if that has closed.
-async function steer(prompt, images) {
-  renderUserPrompt(prompt, images);
-  const note = add(div("meta", "↳ sending into the running turn…"));
-  const r = await api("/api/steer/" + state.runId, { method: "POST", body: JSON.stringify({ prompt, images }) });
-  if (r.ok && images.length && r.images !== images.length) note.textContent = "↳ the server did not take the image(s); restart it and resend";
-  else if (r.ok) note.textContent = "↳ sent while Claude was working; it is picked up from here";
-  else if (r.error && r.error !== "unknown run") note.textContent = "↳ " + r.error;
-  else { state.queued.push({ prompt, images }); note.textContent = "↳ this turn has finished; queued as the next prompt"; }
-}
-async function startRun(prompt, images, render = true) {
-  if (!state.sessionCwd) lockCwd($("cwd").value);
-  const body = { prompt, images, cwd: state.sessionCwd, session_id: state.sessionId };
+async function startRun(prompt, images) {
+  if (!V.cwd) V.cwd = lastFolder();
+  const body = { prompt, images, cwd: V.cwd, session_id: V.sessionId };
   for (const k of SETTINGS) { const el = $(k); body[k === "cont" ? "continue" : k] = el.type === "checkbox" ? el.checked : el.value; }
-  if (state.sessionId) body.continue = false;
-  if (render) renderUserPrompt(prompt, images);
+  if (V.sessionId) body.continue = false;
+  body.browser_profile = $("browser_profile").value;
   $("status").textContent = "starting…";
-  const r = await api("/api/run", { method: "POST", body: JSON.stringify(body) });
+  const view = V;
+  const r = await post("/api/run", body);
+  if (V !== view) return;
   if (r.error) {
     add(div("stderr", esc(r.error))); $("status").textContent = "error";
-    if (!state.sessionId) unlockCwd();  // nothing started, so the path is still free to change
+    $("prompt").value = prompt; autosize(); state.images = images; renderAttachments();
     return;
   }
-  if (!state.sessionId) lockCwd(r.cwd);  // show the normalized path the server actually used
-  // A server older than this page ignores images without an error; say so instead of losing them.
-  if (images.length && r.images !== images.length)
-    add(div("stderr", "The server did not take the attached image(s): it is older than this page. " +
-                      "Restart it (Ctrl+C, then run claude-api-ui again) and resend."));
-  const cmd = div("cmd"); cmd.textContent = "$ " + r.argv.map(a => /[^\w@%+=:,./-]/.test(a) ? "'" + a.replace(/'/g, "'\\''") + "'" : a).join(" ") + "  (cwd " + r.cwd + ")";
-  add(cmd);
-  state.runId = r.run_id; setRunning(true);
-  const es = new EventSource(`/api/stream/${r.run_id}?t=${TOKEN}`);
-  state.es = es;
-  es.addEventListener("event", m => onEvent(JSON.parse(m.data)));
-  es.addEventListener("stderr", m => add(div("stderr", esc(JSON.parse(m.data)))));
-  es.addEventListener("exit", m => {
-    const code = JSON.parse(m.data);
-    if (code !== 0) add(div("stderr", `claude exited with code ${code}`));
-    finish(code === 0 ? "ready" : `exited ${code}`, code === 0);
-  });
-  es.onerror = () => finish("stream closed", false);
-}
-function finish(msg, ok) {
-  if (state.es) state.es.close();
-  state.es = null; state.runId = null; setRunning(false);
-  if (!state.sessionId) unlockCwd();  // run ended before a session was created
-  $("status").textContent = msg; refreshSessions(); $("prompt").focus();
-  const q = state.queued; state.queued = [];
-  if (!q.length) return;
-  const prompt = q.map(m => m.prompt).filter(t => t.trim()).join("\n\n"), images = q.flatMap(m => m.images);
-  if (ok) { add(div("meta", "↳ sending the queued message(s)")); startRun(prompt, images, false); }
-  else {  // stopped or failed: hand them back instead of running them
-    $("prompt").value = prompt; autosize();
-    state.images = images; renderAttachments();
-    add(div("meta", "↳ run ended; your queued message is back in the prompt box"));
+  V.cwd = r.cwd; localStorage.setItem("cpg.lastCwd", r.cwd);
+  if (r.session_id) setSession(r.session_id);
+  if ($("showRaw").checked) {
+    const cmd = div("cmd"); cmd.textContent = "$ " + r.argv.map(a => /[^\w@%+=:,./-]/.test(a) ? "'" + a.replace(/'/g, "'\\''") + "'" : a).join(" ") + "  (cwd " + r.cwd + ")";
+    add(cmd);
   }
+  V.started = Date.now();
+  attach(r.run_id);
+  setTimeout(pollStatus, 300);
 }
-function stop() { if (state.runId) api("/api/stop/" + state.runId, { method: "POST" }); }
+// Esc / Stop: interrupts Claude's turn, as in the Claude app (background tasks keep going);
+// pressed again, stops the run with everything it started.
+function stop() {
+  if (!V.runId) return;
+  if (!V.interruptSent) { V.interruptSent = true; post("/api/control/" + V.runId, { subtype: "interrupt" }); }
+  else post("/api/stop/" + V.runId);
+}
 $("send").onclick = send;
 $("stop").onclick = stop;
 function autosize() { const p = $("prompt"); p.style.height = "auto"; p.style.height = Math.min(p.scrollHeight, innerHeight * 0.4) + "px"; }
@@ -611,28 +1002,57 @@ $("prompt").addEventListener("keydown", e => {
   if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }
 });
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape") stop();
-  if (e.key === "k" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); if (!state.runId) newSession(); }
+  if (e.key === "Escape") { if (!$("folderMenu").hidden) $("folderMenu").hidden = true; else stop(); }
+  if (e.key === "k" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); newSession(); }
 });
+
+// ---------- browser profile (Your Chrome / Your Brave) ----------
+// Remembered per Browser option and folder, falling back to the last one chosen for that browser.
+const profileMemory = () => JSON.parse(localStorage.getItem("cpg.profiles") || "{}");
+const profileKey = (browser, cwd) => `${browser}|${cwd}`;
+async function refreshProfiles() {
+  const browser = $("browser").value, sel = $("browser_profile");
+  const ext = browser.startsWith("playwright-extension");
+  $("profileLabel").hidden = !ext;
+  if (!ext) return;
+  const r = await api("/api/browser-profiles?browser=" + encodeURIComponent(browser));
+  const list = (r && r.profiles) || null;
+  const mem = profileMemory(), cwd = V.cwd || lastFolder();
+  const want = mem[profileKey(browser, cwd)] || mem[profileKey(browser, "*")] || "Default";
+  if (!list) {
+    sel.innerHTML = `<option value="${esc(want)}">${esc(want)}</option>`;
+    sel.title = "Could not read this browser's profiles";
+    return;
+  }
+  sel.innerHTML = list.map(p => `<option value="${esc(p.dir)}">${esc(p.name)}${p.account ? " · " + esc(p.account) : ""}`
+    + `${p.extension ? "" : p.crx ? " (has Playwright CRX, not the Playwright Extension)" : " (no Playwright Extension)"}</option>`).join("");
+  sel.value = list.some(p => p.dir === want) ? want : (list.find(p => p.extension) || list[0] || {}).dir || "";
+  sel.title = "Profile folder: " + sel.value;
+}
+$("browser_profile").addEventListener("change", () => {
+  const mem = profileMemory(), browser = $("browser").value, cwd = V.cwd || lastFolder();
+  mem[profileKey(browser, cwd)] = mem[profileKey(browser, "*")] = $("browser_profile").value;
+  localStorage.setItem("cpg.profiles", JSON.stringify(mem));
+  $("browser_profile").title = "Profile folder: " + $("browser_profile").value;
+});
+$("browser").addEventListener("change", refreshProfiles);
 
 // ---------- boot ----------
 (async () => {
   loadSettings();
   const info = await api("/api/info");
-  state.home = info.home || "";
-  // The directory the GUI was launched from wins; the remembered cwd is only reused
-  // when relaunching from the same directory.
+  state.home = info.home || ""; state.defaultCwd = info.default_cwd;
+  // Started from another folder than last time (--cwd or the shell's folder): that one first.
   if (localStorage.getItem("cpg.launchCwd") !== info.default_cwd) {
     localStorage.setItem("cpg.launchCwd", info.default_cwd);
-    localStorage.removeItem("cpg.cwd");
+    localStorage.setItem("cpg.lastCwd", info.default_cwd);
   }
-  $("cwd").value = localStorage.getItem("cpg.cwd") || info.default_cwd;
   const b = $("authBadge");
   b.textContent = info.api_key_present ? `API key (${info.api_key_from})` : "no API key!";
   b.className = "badge " + (info.api_key_present ? "ok" : "err");
   b.title = info.api_key_present ? "ANTHROPIC_API_KEY will be passed to claude; the init event confirms the source" : "Set ANTHROPIC_API_KEY (environment or \"env\" in ~/.claude/settings.json) or put the key in ~/.config/claude-api-ui/api_key";
-  refreshSessions();
-  $("prompt").focus();
+  await pollStatus();
+  newSession();
 })();
 </script>
 </body>
